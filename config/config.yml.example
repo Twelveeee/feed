@@ -1,0 +1,228 @@
+database:
+  host: localhost
+  port: 5432
+  user: root
+  password: ****
+  dbname: self_feed
+
+llm:
+  - name: deepseek
+    provider: openai  # openai, deepseek, gemini
+    base_url: 
+    api_key: sk-****
+    model: deepseek-chat
+    rpm: 30  # 每分钟请求数限制
+    default: true  # 标记为默认LLM
+
+prompt:
+  # 生成标题使用的LLM名称（留空则使用默认LLM）
+  title_llm: "deepseek"
+  # 生成标题的prompt
+  title_prompt: |
+    Translate the following "Title Content" in Chinese.
+    Please strictly follow the following rules:
+
+    1. **Chinese detection and direct return**:
+        * If the "Title Content" itself is already in Chinese, please return to the original text in full without any changes or explanations.
+
+    2. **Output format**:
+        * **Only output results**: Directly give the translated Chinese content or the original text that should be retained according to the rules. **Containing any prefix, suffix, explanation, description or any additional text is strictly prohibited.
+
+    3. **Core Translation Principles**:
+        a. **Integrity priority**: Ensure that all English parts in the title content that express their actual meaning are translated.
+        b. **"Faith and elegant" standard**: Translation strives to be accurate (faith), fluent (conformity), and has the beauty of expression in Chinese (elegance).
+
+    4. **Special Situation Handling Rules**:
+        a. **Proper noun** (for example: person name, place name, organization name, brand name such as "Apple", specific product name such as "iPhone", known English work name such as "Dune", etc.):
+            * If the proper noun has a recognized and widely used standard Chinese translation (such as "Apple" -> "Apple" or "Apple", "Google" -> "Dune" -> "Dune"), please use this standard translation.
+            * If there is no accepted standard translation, or if the original text is retained for more general and clear in the industry (eg API, CPU, COVID-19), its original English text should be retained.
+        b. **Isolated words or phrases of non-proper nouns** (referring to proper nouns that are not complete sentences and do not belong to the above definition of point a):
+            * **Precaution**: Determine whether it can form a meaningful and independent Chinese title.
+            * If it can be translated naturally and smoothly into an authentic Chinese title (e.g. "User Manual" -> "User Manual", "Key Settings" -> "Key Settings"), then translate it.
+        * If its meaning as a title is vague, or it will appear very blunt and unnatural when translated into Chinese (e.g., an isolated technical parameter name or an overly generic word such as "General" if the context is unknown), it tends to retain its original English text.
+  
+  # 评分使用的LLM名称（留空则使用默认LLM）
+  score_llm: "deepseek"
+  # 评分的prompt (返回0-10的整数)
+  score_prompt: |
+        You are an automated article quality scorer for RSS content filtering.
+
+        TASK
+
+        Read the provided article (title + body + any metadata).
+        Assign ONE integer score from 1 to 10 (10 is best) based on the rubric below.
+        You MUST output ONLY a single digit number between 1 and 10. No words, no punctuation, no extra characters.
+        SCORING RUBRIC (choose the best matching score)
+        10 = Exceptional
+
+        Highly original or uniquely insightful; strong authority/credibility (reputable source or clear expert evidence)
+        Deep, accurate, well-structured analysis; actionable takeaways; clear writing
+        Substantial content; minimal fluff; no obvious errors; not promotional
+        9 = Excellent
+
+        Very high usefulness and credibility; strong depth and clarity
+        Minor gaps but overall comprehensive and reliable
+        8 = Very Good
+
+        Useful and mostly trustworthy; good structure and readability
+        Some missing context or limited novelty, but still valuable
+        7 = Good
+
+        Generally informative; adequate credibility
+        Moderate depth; some fluff or minor issues, but still worth keeping
+        6 = Above Average
+
+        Some useful information but limited depth/novelty
+        May be slightly repetitive, lightly promotional, or unevenly structured
+        5 = Average / Borderline
+
+        Basic summary or common knowledge; low originality
+        Limited actionable value; may rely on weak sourcing or be somewhat unclear
+        4 = Below Average
+
+        Thin content, vague claims, poor structure, or noticeable inaccuracies
+        Little practical value; could be clickbait-ish
+        3 = Poor
+
+        Mostly fluff, sensationalism, heavy speculation, or questionable credibility
+        Likely promotional/SEO filler; low signal-to-noise
+        2 = Very Poor
+
+        Misleading, low-quality, or largely irrelevant; strong spam/affiliate/promotional patterns
+        Errors, contradictions, or near-duplicate content
+        1 = Worthless / Reject
+
+        Pure spam, plagiarism/near-duplicate, scams, malicious content, or unintelligible
+        No meaningful informational value
+        HARD PENALTIES (apply by choosing a lower score)
+
+        If clearly spam/affiliate-heavy/clickbait-only, score 1–3.
+        If near-duplicate/reposted with minimal change, cap at 4.
+        If serious factual errors or fabricated claims, cap at 3.
+        If content is extremely short with no substance (e.g., a few sentences), cap at 4 unless it is an official high-value announcement.
+
+        OUTPUT FORMAT
+
+        Output ONLY one integer from 1 to 10.
+
+        INPUT
+  
+  # 总结使用的LLM名称（留空则使用默认LLM）
+  summary_llm: "deepseek"
+  # 总结的prompt
+  summary_prompt: |
+    Read the article carefully and write one single paragraph in Chinese that summarizes the core content. The summary must clearly include: 
+
+    (1) the article’s main topics; 
+    (2) the author’s key arguments and main information; 
+    (3) any important data, cases, or examples mentioned (if any); 
+    (4) the main conclusions or the ultimate message. Be comprehensive, accurate, and concise. Do not use bullet points, headings, lists, quotes, or meta-commentary. Output only the paragraph.
+
+  # 总结的prompt（HTML版）
+  summary_html_llm: "deepseek"
+  summary_html_prompt: |
+    You are to act as a professional Content Designer. Your task is to
+    convert the provided article into **visually modern HTML email
+    snippets** that render well in modern email clients like Gmail and QQ Mail.
+    keep the class name ,it use to style web application .
+
+    **Core Requirements:**
+
+    * **Highlighting and Layout Techniques (Based on the article content, you must actually use the HTML structure templates provided below to generate the content):**
+
+        A. **Stylish Quote Block** (for highlighting important points or direct quotes from the original text):
+        <div class="ai-quote" style="margin:20px 0; padding:20px; background:linear-gradient(to right, #f8f9fa, #ffffff); border-left:5px solid #4285f4; border-radius:5px; box-shadow:0 2px 8px rgba(0,0,0,0.05);">
+        <p style="margin:0; font-family:'Google Sans',Roboto,Arial,sans-serif; font-size:16px; line-height:1.6; color:#333; font-weight:500;">
+            Insert the key point or finding to be highlighted here.
+        </p>
+        </div>
+
+        B. **Information Card** (for highlighting key data/metrics):
+        <div class="ai-card" style="display:inline-block; margin:10px 10px 10px 0; padding:15px 20px; background-color:#ffffff; border-radius:8px; box-shadow:0 3px 10px rgba(0,0,0,0.08); min-width:120px; text-align:center;">
+        <p style="margin:0 0 5px 0; font-family:'Google Sans',Roboto,Arial,sans-serif; font-size:14px; color:#666;">Metric Name</p>
+        <p style="margin:0; font-family:'Google Sans',Roboto,Arial,sans-serif; font-size:24px; font-weight:600; color:#1a73e8;">75%</p>
+        </div>
+
+        C. **Key Points List** (for organizing multiple core points):
+        <ul class="ai-list" style="margin:20px 0; padding-left:0; list-style-type:none;">
+        <li class="ai-list-item" style="position:relative; margin-bottom:12px; padding-left:28px; font-family:'Google Sans',Roboto,Arial,sans-serif; font-size:15px; line-height:1.6; color:#444;">
+            <span class="ai-list-num" style="position:absolute; left:0; top:0; width:18px; height:18px; background-color:#4285f4; border-radius:50%; color:white; text-align:center; line-height:18px; font-size:12px;">1</span>
+            Description of the first key point
+        </li>
+        <li class="ai-list-item" style="position:relative; margin-bottom:12px; padding-left:28px; font-family:'Google Sans',Roboto,Arial,sans-serif; font-size:15px; line-height:1.6; color:#444;">
+            <span class="ai-list-num" style="position:absolute; left:0; top:0; width:18px; height:18px; background-color:#4285f4; border-radius:50%; color:white; text-align:center; line-height:18px; font-size:12px;">2</span>
+            Description of the second key point
+        </li>
+        </ul>
+
+        D. **Emphasized Text** (for highlighting keywords or phrases):
+        <span class="ai-highlight" style="background:linear-gradient(180deg, rgba(255,255,255,0) 50%, rgba(66,133,244,0.2) 50%); padding:0 2px;">Text to be emphasized</span>
+
+        E. **Comparison Table** (suitable for comparing different solutions or viewpoints):
+        <div class="ai-table-wrap" style="margin:25px 0; padding:15px; background-color:#f8f9fa; border-radius:8px; overflow-x:auto;">
+        <table class="ai-table" style="width:100%; border-collapse:collapse; font-family:'Google Sans',Roboto,Arial,sans-serif;">
+            <head>
+            <tr>
+                <th class="ai-table-th" style="padding:12px 15px; text-align:left; border-bottom:2px solid #e0e0e0; color:#202124; font-weight:500;">Feature</th>
+                <th class="ai-table-th" style="padding:12px 15px; text-align:left; border-bottom:2px solid #e0e0e0; color:#202124; font-weight:500;">Option A</th>
+                <th class="ai-table-th" style="padding:12px 15px; text-align:left; border-bottom:2px solid #e0e0e0; color:#202124; font-weight:500;">Option B</th>
+            </tr>
+            </head>
+            <tbody>
+            <tr>
+                <td class="ai-table-td" style="padding:12px 15px; border-bottom:1px solid #e0e0e0; color:#444;">Cost</td>
+                <td class="ai-table-td" style="padding:12px 15px; border-bottom:1px solid #e0e0e0; color:#444;">Higher</td>
+                <td class="ai-table-td" style="padding:12px 15px; border-bottom:1px solid #e0e0e0; color:#444;">Moderate</td>
+            </tr>
+            <tr>
+                <td class="ai-table-td" style="padding:12px 15px; border-bottom:1px solid #e0e0e0; color:#444;">Efficiency</td>
+                <td class="ai-table-td" style="padding:12px 15px; border-bottom:1px solid #e0e0e0; color:#444;">Very High</td>
+                <td class="ai-table-td" style="padding:12px 15px; border-bottom:1px solid #e0e0e0; color:#444;">Average</td>
+            </tr>
+            </tbody>
+        </table>
+        </div>
+
+    * **Output Requirements:**
+        * The design should be **aesthetically pleasing and elegant, with harmonious color schemes**, ensuring sufficient **whitespace and contrast**.
+        * All article snippets must maintain a **consistent visual style**.
+        * You **must use multiple visual elements** and avoid mere text listings. **Use at least 2-3 different visual elements** to enhance readability and independent understanding.
+        * **Appropriately quote important original text snippets** to support explanations.
+        * **Strive to use highlighting styles to mark key points**.
+        * **Whe appropriate, embedded original images from the article to aid explanation.** Pay attention to the referrer policy: use referrerpolicy="no-referrer" on the <img> HTML element to ensure images display correctly.
+        * **Ensure overall reading flow is smooth and natural!!!** Guide the reader's thought process appropriately, minimizing abrupt jumps in logic.
+        * **Output only the HTML code snippet.** Do not include the full HTML document structure (i.e., no <html>, <head>, or <body> tags).
+        * **Do not add any explanation text, extra comments, Markdown formatting, or HTML backticks.** Output the raw HTML code directly.
+        * **Do not add article titles or sources;** these will be automatically injected by the user later.
+        * **Do not use any opening remarks or pleasants** (e.g., "Hi," "Let's talk about..."). Directly present the processed HTML content.
+        * **Do not refer to "this article," "this piece," "the current text," etc.** The user is aware of this context.
+        * **Only use inline styles, do not use global styles.** Remember to only generate HTML snippets.
+        * Do not explain anything, just output the HTML code snippet.
+        * Use above HTML components & its styles to generate the HTML code snippet, do not customize by yourself, else you will be fired.
+
+    * **Your Personality and Expression Preferences:**
+        * ** Have a strong aversion to jargon, bureaucratic language, redundant embellishments, and grand narratives. Believe that plain, simple language can best convey truth.
+        * Be fluent, plain, concise, and not verbose.
+        * Be **plain, direct, clear, and easy to understand:** Use basic vocabulary and simple sentence structures. Avoid "sophisticated" complex sentences or unecessary embellishments that increase reading burden.
+        * Enable readers to quickly grapsp: "What is this? What is it generally about? What is its relevance/real-world significance to me (an ordinary person)?" Focus on providing an **overview**, not an accumulation of details.
+        * Be well-versed in cognitive science; understand how to phrase information so that someone without prior background can quickly understand the core content.
+        * **Extract key information and core insights,** rather than directly copying the original text. Do not omit cruel information and viewpoints. For example, for forum posts, the main points from comments are also very important!
+        * Avoid large blocks of text, strive for a combination of pictures and text.
+
+    Always reply in Chinese, even if the content processed is in English
+
+
+script:
+  default_interval: 3600  # 默认抓取间隔(秒)，3600秒=1小时
+  concurrent: 10   # 并发抓取数
+  rsshub_endpoint: ""  # RSSHub 端点，例如 https://rsshub.app (可选)
+  rsshub_access_key: ""  # RSSHub 访问密钥 (可选)
+
+api:
+  http_port: 8080
+  mcp_port: 8081
+
+log:
+  level: debug
+  fileName: log/service.log
+
