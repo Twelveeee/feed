@@ -86,13 +86,25 @@ func (m *FeedModel) GetList(filters *FeedFilters) ([]*Feed, error) {
 		query = query.Where("feeds.pub_time <= ?", *filters.EndTime)
 	}
 
-	// 游标分页逻辑（只用 ID）
-	if filters.CursorID != nil {
-		query = query.Where("feeds.id < ?", *filters.CursorID)
+	// 游标分页逻辑（使用 PubTime + ID 复合游标）
+	if filters.CursorPubTime != nil {
+		// 使用复合条件：(pub_time < cursor_pub_time) OR (pub_time = cursor_pub_time AND id < cursor_id)
+		// 这样可以处理相同 pub_time 的情况，确保分页的准确性
+		if filters.CursorID > 0 {
+			query = query.Where(
+				"(feeds.pub_time < ?) OR (feeds.pub_time = ? AND feeds.id < ?)",
+				*filters.CursorPubTime,
+				*filters.CursorPubTime,
+				filters.CursorID,
+			)
+		} else {
+			// 兼容旧版本：如果没有 CursorID，只使用 PubTime
+			query = query.Where("feeds.pub_time < ?", *filters.CursorPubTime)
+		}
 	}
 
-	// 排序：按 ID 降序（ID 越大越新）
-	query = query.Order("feeds.id DESC")
+	// 排序：按 PubTime 降序，相同时间按 ID 降序（确保排序稳定）
+	query = query.Order("feeds.pub_time DESC, feeds.id DESC")
 
 	// 分页
 	if filters.Limit > 0 {

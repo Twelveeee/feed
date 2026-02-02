@@ -215,7 +215,8 @@ func QueryFeeds(ctx context.Context, req *QueryFeedsRequest) (*QueryFeedsRespons
 
 	// 如果使用游标分页，设置游标字段
 	if cursor != nil {
-		filters.CursorID = &cursor.ID
+		filters.CursorPubTime = cursor.PubTime
+		filters.CursorID = cursor.ID
 	}
 
 	// 查询时多取一条，用于判断是否还有下一页
@@ -236,10 +237,11 @@ func QueryFeeds(ctx context.Context, req *QueryFeedsRequest) (*QueryFeedsRespons
 		hasMore = true
 		feeds = feeds[:originalLimit] // 只返回请求的数量
 
-		// 生成下一页游标（使用最后一条记录）
+		// 生成下一页游标（使用最后一条记录的 PubTime 和 ID）
 		lastFeed := feeds[len(feeds)-1]
 		nextCursorObj := &FeedCursor{
-			ID: lastFeed.ID,
+			PubTime: lastFeed.PubTime,
+			ID:      lastFeed.ID,
 		}
 		encoded, err := EncodeCursor(nextCursorObj)
 		if err != nil {

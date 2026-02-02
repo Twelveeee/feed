@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 
+	"github.com/Twelveeee/golib/gtask"
 	"github.com/Twelveeee/self-feed/pkg/config"
 	"github.com/Twelveeee/self-feed/pkg/model"
 )
@@ -40,44 +42,74 @@ func NewProcessor(cfg *config.Config) *Processor {
 }
 
 // ProcessFeed 处理文章（生成标题、评分、总结）
+// 使用 gtask 并发处理各个步骤，即使某些步骤失败也会继续处理其他步骤
 func (p *Processor) ProcessFeed(ctx context.Context, feed *model.Feed, force bool) error {
+	var mu sync.Mutex
+
+	g := &gtask.Group{
+		Concurrent:    4, // 最多4个任务并发
+		AllowSomeFail: true,
+	}
+
 	// 1. 生成标题
 	if force || feed.GeneratedTitle == nil {
-		title, err := p.GenerateTitle(ctx, feed.Title)
-		if err != nil {
-			return fmt.Errorf("failed to generate title: %w", err)
-		}
-		feed.GeneratedTitle = title
+		g.Go(func() error {
+			title, err := p.GenerateTitle(ctx, feed.Title)
+			if err != nil {
+				return fmt.Errorf("failed to generate title: %w", err)
+			}
+			mu.Lock()
+			feed.GeneratedTitle = title
+			mu.Unlock()
+			return nil
+		})
 	}
 
 	// 2. 评分
 	if force || feed.Score == nil {
-		score, err := p.ScoreArticle(ctx, feed.Content)
-		if err != nil {
-			return fmt.Errorf("failed to score article: %w", err)
-		}
-		feed.Score = score
+		g.Go(func() error {
+			score, err := p.ScoreArticle(ctx, feed.Content)
+			if err != nil {
+				return fmt.Errorf("failed to score article: %w", err)
+			}
+			mu.Lock()
+			feed.Score = score
+			mu.Unlock()
+			return nil
+		})
 	}
 
 	// 3. 生成总结
 	if force || feed.Summary == nil {
-		summary, err := p.SummarizeArticle(ctx, feed.Content)
-		if err != nil {
-			return fmt.Errorf("failed to summarize article: %w", err)
-		}
-		feed.Summary = summary
+		g.Go(func() error {
+			summary, err := p.SummarizeArticle(ctx, feed.Content)
+			if err != nil {
+				return fmt.Errorf("failed to summarize article: %w", err)
+			}
+			mu.Lock()
+			feed.Summary = summary
+			mu.Unlock()
+			return nil
+		})
 	}
 
 	// 4. 生成总结 html
 	if force || feed.SummaryHtml == nil {
-		summaryHtml, err := p.SummarizeArticleHTML(ctx, feed.Content)
-		if err != nil {
-			return fmt.Errorf("failed to summarize article: %w", err)
-		}
-		feed.SummaryHtml = summaryHtml
+		g.Go(func() error {
+			summaryHtml, err := p.SummarizeArticleHTML(ctx, feed.Content)
+			if err != nil {
+				return fmt.Errorf("failed to summarize article html: %w", err)
+			}
+			mu.Lock()
+			feed.SummaryHtml = summaryHtml
+			mu.Unlock()
+			return nil
+		})
 	}
 
-	return nil
+	// 等待所有任务完成，gtask.Wait() 会返回汇总的错误信息
+	_, err := g.Wait()
+	return err
 }
 
 // GenerateTitle 生成标题

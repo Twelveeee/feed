@@ -73,14 +73,19 @@ func main() {
 		}
 	}()
 
-	// 异步启动定时抓取脚本（不阻塞服务启动）
-	go func() {
-		slog.InfoContext(ctx, "Starting scheduler...")
-		if err := scheduler.Start(ctx); err != nil {
-			slog.ErrorContext(ctx, "Scheduler failed to start", "error", err)
-		}
-	}()
-	defer scheduler.Stop(ctx)
+	// 根据配置决定是否启动定时抓取脚本
+	if cfg.Script.IsEnabled() {
+		// 异步启动定时抓取脚本（不阻塞服务启动）
+		go func() {
+			slog.InfoContext(ctx, "Starting scheduler...")
+			if err := scheduler.Start(ctx); err != nil {
+				slog.ErrorContext(ctx, "Scheduler failed to start", "error", err)
+			}
+		}()
+		defer scheduler.Stop(ctx)
+	} else {
+		slog.InfoContext(ctx, "Scheduler is disabled by configuration")
+	}
 
 	slog.InfoContext(ctx, "All services started successfully")
 	slog.InfoContext(ctx, "Self-Feed RSS system is running...")

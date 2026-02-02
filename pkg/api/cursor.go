@@ -4,11 +4,13 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"time"
 )
 
-// FeedCursor 文章查询游标（仅使用 ID）
+// FeedCursor 文章查询游标（使用 PubTime + ID 复合游标）
 type FeedCursor struct {
-	ID int64 `json:"id"` // 文章 ID
+	PubTime *time.Time `json:"pub_time"` // 文章发布时间
+	ID      int64      `json:"id"`       // 文章ID，用于处理相同 PubTime 的情况
 }
 
 // EncodeCursor 编码游标为 base64 字符串

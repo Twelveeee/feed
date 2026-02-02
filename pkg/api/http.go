@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"github.com/Twelveeee/golib/constant"
 	"github.com/Twelveeee/self-feed/pkg/script"
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 // HTTPServer HTTP API服务器
@@ -35,8 +35,8 @@ func NewHTTPServer(port int, scheduler *script.Scheduler) *HTTPServer {
 
 	// 添加全局中间件
 	engine.Use(TraceIDMiddleware())
-	engine.Use(SlogMiddleware())    // 使用 slog 记录请求日志
-	engine.Use(gin.Recovery())       // 添加 panic 恢复中间件
+	engine.Use(SlogMiddleware()) // 使用 slog 记录请求日志
+	engine.Use(gin.Recovery())   // 添加 panic 恢复中间件
 
 	server.setupRoutes()
 	return server
@@ -206,6 +206,11 @@ func (s *HTTPServer) handleQueryFeeds(c *gin.Context) {
 	}
 	if req.Limit > 100 {
 		req.Limit = 100
+	}
+
+	if req.StartAt == nil {
+		startAt := time.Now().AddDate(0, 0, -7)
+		req.StartAt = &startAt
 	}
 
 	resp, err := QueryFeeds(c.Request.Context(), &req)

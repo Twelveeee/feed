@@ -198,31 +198,34 @@ func (j *FetchRSSJob) RunForSource(ctx context.Context, sourceID int64) error {
 			}
 
 			// LLM处理
-			if err := j.processor.ProcessFeed(ctx, f, false); err != nil {
-				// 检查是否为 Moderation Block 错误
-				if isModerationBlockError(err) {
-					slog.WarnContext(ctx, "Feed blocked by content moderation, marking as deleted",
-						"feed_id", f.ID,
-						"feed_link", f.Link,
-						"error", err.Error())
+			processErr := j.processor.ProcessFeed(ctx, f, false)
 
-					// 软删除该文章
-					if deleteErr := feedModel.SoftDelete(f.ID); deleteErr != nil {
-						slog.ErrorContext(ctx, "Failed to soft delete feed", "feed_id", f.ID, "error", deleteErr)
-					} else {
-						slog.InfoContext(ctx, "Feed marked as deleted due to moderation block", "feed_id", f.ID)
-					}
-					return nil
+			// 检查是否为 Moderation Block 错误
+			if processErr != nil && isModerationBlockError(processErr) {
+				slog.WarnContext(ctx, "Feed blocked by content moderation, marking as deleted",
+					"feed_id", f.ID,
+					"feed_link", f.Link,
+					"error", processErr.Error())
+
+				// 软删除该文章
+				if deleteErr := feedModel.SoftDelete(f.ID); deleteErr != nil {
+					slog.ErrorContext(ctx, "Failed to soft delete feed", "feed_id", f.ID, "error", deleteErr)
+				} else {
+					slog.InfoContext(ctx, "Feed marked as deleted due to moderation block", "feed_id", f.ID)
 				}
-
-				slog.ErrorContext(ctx, "Failed to process feed with LLM", "feed_id", f.ID, "error", err)
 				return nil
 			}
 
-			// 更新LLM处理结果
+			// 无论是否有错误，都尝试更新已生成的内容
+			// 这样即使某些步骤失败，已经成功生成的内容也会被保存
 			if err := feedModel.UpdateLLMResult(f.ID, f.Score, f.GeneratedTitle, f.Summary, f.SummaryHtml); err != nil {
 				slog.ErrorContext(ctx, "Failed to update feed LLM result", "feed_id", f.ID, "error", err)
 				return err
+			}
+
+			// 如果处理过程中有错误，记录日志但不影响整体流程
+			if processErr != nil {
+				slog.WarnContext(ctx, "Feed processed with partial errors", "feed_id", f.ID, "error", processErr)
 			}
 
 			return nil

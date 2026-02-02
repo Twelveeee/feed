@@ -51,12 +51,21 @@ type PromptConfig struct {
 
 // ScriptConfig 脚本配置
 type ScriptConfig struct {
-	DefaultInterval    int    `yaml:"default_interval"`     // 默认抓取间隔(秒)
-	Concurrent         int    `yaml:"concurrent"`           // 并发数
-	FetchInterval      int    `yaml:"fetch_interval"`       // 检查抓取的间隔(分钟)，默认10分钟
-	ReprocessInterval  int    `yaml:"reprocess_interval"`   // 重新处理未完成LLM的间隔(分钟)，默认5分钟
-	RSSHubEndpoint     string `yaml:"rsshub_endpoint"`      // RSSHub 的端点，例如 https://rsshub.app
-	RSSHubAccessKey  string `yaml:"rsshub_access_key"`    // RSSHub 的访问密钥，用于访问控制
+	Enable            *bool  `yaml:"enable"`             // 是否启用定时任务，默认true
+	DefaultInterval   int    `yaml:"default_interval"`   // 默认抓取间隔(秒)
+	Concurrent        int    `yaml:"concurrent"`         // 并发数
+	FetchInterval     int    `yaml:"fetch_interval"`     // 检查抓取的间隔(分钟)，默认10分钟
+	ReprocessInterval int    `yaml:"reprocess_interval"` // 重新处理未完成LLM的间隔(分钟)，默认5分钟
+	RSSHubEndpoint    string `yaml:"rsshub_endpoint"`    // RSSHub 的端点，例如 https://rsshub.app
+	RSSHubAccessKey   string `yaml:"rsshub_access_key"`  // RSSHub 的访问密钥，用于访问控制
+}
+
+// IsEnabled 返回是否启用定时任务，默认为true
+func (s *ScriptConfig) IsEnabled() bool {
+	if s.Enable == nil {
+		return true // 默认启用
+	}
+	return *s.Enable
 }
 
 // APIConfig API配置

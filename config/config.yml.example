@@ -5,6 +5,21 @@ database:
   password: ****
   dbname: self_feed
 
+script:
+  enable: true  # 是否启用定时任务，默认true，设为false则不开启crontab
+  default_interval: 3600  # 默认抓取间隔(秒)，3600秒=1小时
+  concurrent: 10   # 并发抓取数
+  rsshub_endpoint: ""  # RSSHub 端点，例如 https://rsshub.app (可选)
+  rsshub_access_key: ""  # RSSHub 访问密钥 (可选)
+
+api:
+  http_port: 8080
+  mcp_port: 8081
+
+log:
+  level: debug
+  fileName: log/service.log
+
 llm:
   - name: deepseek
     provider: openai  # openai, deepseek, gemini
@@ -210,19 +225,3 @@ prompt:
         * Avoid large blocks of text, strive for a combination of pictures and text.
 
     Always reply in Chinese, even if the content processed is in English
-
-
-script:
-  default_interval: 3600  # 默认抓取间隔(秒)，3600秒=1小时
-  concurrent: 10   # 并发抓取数
-  rsshub_endpoint: ""  # RSSHub 端点，例如 https://rsshub.app (可选)
-  rsshub_access_key: ""  # RSSHub 访问密钥 (可选)
-
-api:
-  http_port: 8080
-  mcp_port: 8081
-
-log:
-  level: debug
-  fileName: log/service.log
-
